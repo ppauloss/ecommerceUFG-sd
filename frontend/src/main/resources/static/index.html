@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechStore — E-Commerce de Tecnologia</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <!-- Barra de Navegação Superior -->
+    <header class="navbar">
+        <div class="container navbar-inner">
+            <div class="brand" id="brandLogoBtn">
+                <div class="brand-icon">⚡</div>
+                <div>
+                    <span class="brand-title">TechStore</span>
+                    <span class="brand-subtitle">Hardware &amp; Periféricos</span>
+                </div>
+            </div>
+
+            <!-- Menu Principal (Visível quando logado) -->
+            <nav class="nav-links" id="mainNav" style="display: none;">
+                <button type="button" class="nav-link active" data-view="vitrine">
+                    🛍️ Loja
+                </button>
+                <button type="button" class="nav-link" data-view="compras">
+                    🧾 Minhas Compras <span id="comprasBadge" class="nav-badge">0</span>
+                </button>
+                <button type="button" class="nav-link" data-view="estoque">
+                    📦 Repor Estoque
+                </button>
+            </nav>
+
+            <!-- Ações da Direita: Carrinho, Usuário e Toggle Dark/Light Mode -->
+            <div class="navbar-actions">
+                <button type="button" id="btnOpenCart" class="cart-trigger" style="display: none;" title="Abrir Carrinho de Compras">
+                    <span>🛒 Carrinho</span>
+                    <span id="cartCountBadge" class="cart-count">0</span>
+                </button>
+
+                <div id="userLoggedIn" class="user-chip" style="display: none;">
+                    <span class="status-dot"></span>
+                    <span id="userNameDisplay">aluno</span>
+                    <button type="button" id="btnLogout" class="btn-logout" title="Sair da conta">Sair</button>
+                </div>
+
+                <!-- Toggle Dark / Light Mode no canto superior direito -->
+                <button type="button" id="btnThemeToggle" class="theme-toggle" title="Alternar Tema Claro / Escuro">
+                    <span id="themeIcon">🌙</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notificações Toast -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Conteúdo Principal -->
+    <main class="container main-area">
+        <!-- TELA DE LOGIN -->
+        <section id="loginView" class="login-screen">
+            <div class="login-card">
+                <div class="login-badge">🔐 Acesso Seguro JWT</div>
+                <h2>Bem-vindo à TechStore</h2>
+                <p class="login-sub">Entre na sua conta para adicionar produtos ao carrinho e finalizar suas compras.</p>
+
+                <form id="loginForm" class="login-form">
+                    <div class="input-group">
+                        <label for="usuario">Usuário</label>
+                        <input type="text" id="usuario" value="aluno" placeholder="Ex: aluno" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="senha">Senha</label>
+                        <input type="password" id="senha" value="123456" placeholder="••••••" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg btn-full">Entrar na Loja</button>
+                </form>
+
+                <div class="login-DemoBox">
+                    Credenciais padrão: <strong>aluno</strong> / <strong>123456</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- ÁREA LOGADA DA LOJA -->
+        <div id="appContent" style="display: none;">
+
+            <!-- TELA 1: VITRINE PRINCIPAL DA LOJA -->
+            <section id="view-vitrine" class="store-view">
+                <div class="hero-card">
+                    <div class="hero-text">
+                        <span class="hero-tag">OFERTAS EM TEMPO REAL</span>
+                        <h1>Monte seu Setup com Entrega Imediata</h1>
+                        <p>Adicione produtos ao seu carrinho, ajuste as quantidades e finalize a compra com baixa automática no estoque.</p>
+                    </div>
+                    <div class="hero-controls">
+                        <input type="search" id="searchInput" class="search-input" placeholder="🔍 Buscar produto na loja...">
+                        <button type="button" id="btnRefreshCatalog" class="btn btn-secondary">🔄 Atualizar</button>
+                    </div>
+                </div>
+
+                <div id="productsGrid" class="products-grid">
+                    <!-- Renderizado via JS -->
+                </div>
+            </section>
+
+            <!-- TELA 2: MINHAS COMPRAS (Tela separada com produtos comprados, quantidade e valor) -->
+            <section id="view-compras" class="store-view" style="display: none;">
+                <div class="page-header">
+                    <div>
+                        <h1>🧾 Minhas Compras Realizadas</h1>
+                        <p>Histórico completo dos produtos que você já comprou, com quantidade e valor total pago.</p>
+                    </div>
+                    <div class="summary-cards">
+                        <div class="summary-box">
+                            <span class="summary-label">Itens Comprados</span>
+                            <strong id="totalItensComprados">0 un.</strong>
+                        </div>
+                        <div class="summary-box highlight">
+                            <span class="summary-label">Total Gasto na Loja</span>
+                            <strong id="valorTotalGasto">R$ 0,00</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filter-bar">
+                    <div class="filter-tabs">
+                        <button type="button" class="filter-btn active" data-filter="ACEITO">✔ Compras Concluídas</button>
+                        <button type="button" class="filter-btn" data-filter="REJEITADO">✖ Tentativas sem Estoque</button>
+                        <button type="button" class="filter-btn" data-filter="TODOS">Todas</button>
+                    </div>
+                    <button type="button" id="btnRefreshPurchases" class="btn btn-secondary btn-sm">🔄 Sincronizar com o Banco</button>
+                </div>
+
+                <div id="purchasesList" class="purchases-list">
+                    <!-- Renderizado via JS -->
+                </div>
+            </section>
+
+            <!-- TELA 3: REPOR / CADASTRAR ESTOQUE -->
+            <section id="view-estoque" class="store-view" style="display: none;">
+                <div class="page-header">
+                    <div>
+                        <h1>📦 Administração de Catálogo e Estoque</h1>
+                        <p>Cadastre um novo produto na loja com seu preço ou adicione novas unidades a um produto existente.</p>
+                    </div>
+                </div>
+
+                <div class="admin-card">
+                    <form id="produtoForm" class="admin-grid-form">
+                        <div class="input-group">
+                            <label for="produtoItem">Nome do Produto</label>
+                            <input type="text" id="produtoItem" placeholder="Ex: webcam 4k, microfone usb..." required>
+                        </div>
+                        <div class="input-group">
+                            <label for="produtoPreco">Preço Unitário (R$)</label>
+                            <input type="number" id="produtoPreco" step="0.01" min="1" value="399.90" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="produtoQuantidade">Quantidade (+ Unidades)</label>
+                            <input type="number" id="produtoQuantidade" min="1" value="10" required>
+                        </div>
+                        <div class="input-group form-submit-col">
+                            <button type="submit" class="btn btn-primary btn-full">➕ Salvar Produto no Banco</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- GAVETA LATERAL DO CARRINHO DE COMPRAS -->
+    <div id="cartOverlay" class="cart-overlay" style="display: none;"></div>
+    <aside id="cartDrawer" class="cart-drawer">
+        <div class="cart-header">
+            <div>
+                <h3>🛒 Meu Carrinho</h3>
+                <p id="cartHeaderSub">0 produtos selecionados</p>
+            </div>
+            <button type="button" id="btnCloseCart" class="icon-close" title="Fechar">&times;</button>
+        </div>
+
+        <div id="cartItemsContainer" class="cart-items">
+            <!-- Itens do carrinho renderizados pelo JS -->
+        </div>
+
+        <div class="cart-footer">
+            <div class="cart-summary-row">
+                <span>Total de Itens:</span>
+                <strong id="cartTotalItems">0 un.</strong>
+            </div>
+            <div class="cart-summary-row total">
+                <span>Valor Total da Compra:</span>
+                <strong id="cartTotalPrice">R$ 0,00</strong>
+            </div>
+            <div class="cart-actions">
+                <button type="button" id="btnClearCart" class="btn btn-outline btn-sm">🗑️ Esvaziar Carrinho</button>
+                <button type="button" id="btnCheckout" class="btn btn-success btn-lg btn-full">
+                    ✅ Finalizar Compra Agora
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ÍCONE DISCRETO NO CANTO INFERIOR DIREITO PARA O PAINEL DO PROFESSOR -->
+    <button type="button" id="btnToggleDevModal" class="dev-fab" title="Painel de Análise Técnica (Apresentação)">
+        🛠️
+    </button>
+
+    <!-- MODAL DE ANÁLISE TÉCNICA (Oculto por padrão, abre ao clicar no ícone discreto) -->
+    <div id="devModal" class="dev-modal-backdrop" style="display: none;">
+        <div class="dev-modal">
+            <div class="dev-modal-header">
+                <div>
+                    <h3>🛠️ Painel de Inspeção da Arquitetura (Modo Apresentação)</h3>
+                    <p>Monitore o tráfego REST/JSON ➔ API Gateway (:8080) ➔ gRPC (:9090/:9091) e simule os códigos HTTP 400 e 401.</p>
+                </div>
+                <button type="button" id="btnCloseDevModal" class="icon-close">&times;</button>
+            </div>
+
+            <div class="dev-modal-body">
+                <div class="dev-config-row">
+                    <div class="input-group">
+                        <label for="gatewayUrl">URL do API Gateway:</label>
+                        <input type="text" id="gatewayUrl" value="">
+                    </div>
+                    <div class="input-group">
+                        <label for="jwtTokenInput">Token JWT (Bearer) Ativo:</label>
+                        <input type="text" id="jwtTokenInput" placeholder="Sem token ativo">
+                    </div>
+                </div>
+
+                <div class="dev-sim-bar">
+                    <span>Disparar testes exigidos no edital:</span>
+                    <button type="button" id="btnTest401NoToken" class="btn btn-warning btn-sm">Testar 401 (Sem Token)</button>
+                    <button type="button" id="btnTest401BadToken" class="btn btn-warning btn-sm">Testar 401 (Token Adulterado)</button>
+                    <button type="button" id="btnTest400Invalid" class="btn btn-warning btn-sm">Testar 400 (Item Vazio / Qtd 0)</button>
+                    <button type="button" id="btnClearLog" class="btn btn-outline btn-sm">Limpar Log</button>
+                </div>
+
+                <div id="httpInspector" class="inspector-box">
+                    <div class="inspector-placeholder">Nenhuma requisição registrada ainda.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
