@@ -11,32 +11,14 @@ Trabalho prático de **Sistemas Distribuídos** implementando uma arquitetura de
 
 ## 1. Arquitetura do Sistema
 
-```mermaid
-flowchart LR
-    subgraph Cliente["Camada de Interface"]
-        FE["🖥️ Frontend (Loja Web :3000)<br/>(HTML, CSS e JavaScript)"]
-    end
+![Arquitetura de Microsserviços TechStore](./arquitetura.svg)
 
-    subgraph Borda["Camada de Borda"]
-        GW["🚪 API Gateway (Spring Boot :8080)<br/>• Filtro JWT Bearer (HTTP 401)<br/>• Bean Validation @Valid (HTTP 400)<br/>• Tradução JSON ➔ gRPC/Protobuf"]
-    end
-
-    subgraph Backend["Microsserviços Internos gRPC"]
-        PS["📋 pedido-service (:9090)<br/>(Orquestração e Pedidos)"]
-        ES["📦 estoque-service (:9091)<br/>(Catálogo e Baixa de Estoque)"]
-    end
-
-    subgraph Banco["Banco de Dados Relacional"]
-        DB[("🗄️ Cloud SQL PostgreSQL<br/>• Tabela 'pedidos'<br/>• Tabela 'produtos'")]
-    end
-
-    FE -->|"HTTP/JSON + Bearer JWT"| GW
-    GW -->|"gRPC :9090"| PS
-    GW -->|"gRPC :9091"| ES
-    PS -->|"gRPC ReservarEstoque :9091"| ES
-    PS -->|"JPA / JDBC (tabela pedidos)"| DB
-    ES -->|"JPA / JDBC (tabela produtos)"| DB
-```
+### Passo a passo do fluxo de uma compra (etapas ① a ⑤ do diagrama):
+1. **① Frontend ➔ API Gateway (`HTTP/JSON + Bearer JWT` na porta `:8080`)**: O cliente finaliza o carrinho na loja (`:3000`) e o Frontend envia a requisição REST exclusivamente para o Gateway.
+2. **② API Gateway ➔ Microsserviços (`gRPC / Protobuf` nas portas `:9090` e `:9091`)**: O Gateway valida o Token JWT (`401` se ausente/inválido), valida os campos do JSON com `@Valid` (`400` se inválido), converte o JSON para mensagem binária Protobuf e aciona o `pedido-service` (`:9090`).
+3. **③ Comunicação entre Microsserviços (`pedido-service` ➔ `estoque-service` via gRPC `:9091`)**: O `pedido-service` chama o método remoto `ReservarEstoque` no `estoque-service`.
+4. **④ Baixa no Banco (`estoque-service` ➔ Tabela `produtos`)**: O `estoque-service` verifica a disponibilidade e desconta a quantidade diretamente na tabela `produtos` do PostgreSQL via JPA/Hibernate.
+5. **⑤ Registro da Compra (`pedido-service` ➔ Tabela `pedidos`)**: Com a confirmação e o preço unitário retornados pelo estoque, o `pedido-service` calcula o valor total e grava o pedido (`ACEITO` ou `REJEITADO`) na tabela `pedidos` do PostgreSQL, respondendo `201 Created` até o Frontend.
 
 ---
 

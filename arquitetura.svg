@@ -1,0 +1,215 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="100%" height="100%" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif">
+  <defs>
+    <!-- Gradientes de Fundo e Cartões -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+
+    <linearGradient id="feGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+
+    <linearGradient id="gwGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4c1d95"/>
+      <stop offset="100%" stop-color="#6d28d9"/>
+    </linearGradient>
+
+    <linearGradient id="msGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#065f46"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+
+    <linearGradient id="dbGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#78350f"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+
+    <!-- Setas -->
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <!-- Fundo Geral -->
+  <rect width="1200" height="660" rx="16" fill="url(#bgGrad)"/>
+
+  <!-- Cabeçalho do Diagrama -->
+  <text x="600" y="42" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="800">
+    Arquitetura Distribuída — TechStore E-Commerce (Spring Boot + gRPC + JWT + PostgreSQL)
+  </text>
+  <text x="600" y="66" text-anchor="middle" fill="#94a3b8" font-size="13.5">
+    Fluxo completo desde a Loja Web até a persistência no banco, indicando protocolos, portas e responsabilidades de cada camada
+  </text>
+
+  <!-- =========================================================
+       COLUNA 1: CAMADA DE INTERFACE (FRONTEND)
+       ========================================================= -->
+  <rect x="30" y="95" width="235" height="445" rx="14" fill="#1e293b" fill-opacity="0.55" stroke="#334155" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="147" y="122" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="700" letter-spacing="1">1. CAMADA DE INTERFACE</text>
+  <text x="147" y="140" text-anchor="middle" fill="#64748b" font-size="11">VM 1 (Acesso Público Web)</text>
+
+  <!-- Card Usuário -->
+  <rect x="52" y="165" width="190" height="90" rx="12" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+  <text x="147" y="196" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="700">👤 Cliente no Navegador</text>
+  <text x="147" y="218" text-anchor="middle" fill="#94a3b8" font-size="11.5">Acessa a loja, adiciona itens</text>
+  <text x="147" y="235" text-anchor="middle" fill="#94a3b8" font-size="11.5">ao carrinho e finaliza compra</text>
+
+  <!-- Seta Usuário -> Frontend -->
+  <line x1="147" y1="255" x2="147" y2="305" stroke="#60a5fa" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+  <text x="155" y="285" fill="#93c5fd" font-size="11" font-weight="600">Acessa :3000</text>
+
+  <!-- Card Frontend -->
+  <rect x="48" y="310" width="198" height="195" rx="12" fill="url(#feGrad)" stroke="#60a5fa" stroke-width="2"/>
+  <text x="147" y="340" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="800">🖥️ frontend</text>
+  <text x="147" y="359" text-anchor="middle" fill="#bfdbfe" font-size="12" font-weight="600">Porta HTTP :3000</text>
+  <line x1="65" y1="372" x2="229" y2="372" stroke="#3b82f6" stroke-width="1"/>
+  <text x="65" y="395" fill="#eff6ff" font-size="11.5">• Tela de Login (obtém JWT)</text>
+  <text x="65" y="416" fill="#eff6ff" font-size="11.5">• Vitrine e Carrinho Lateral</text>
+  <text x="65" y="437" fill="#eff6ff" font-size="11.5">• Tela Minhas Compras</text>
+  <text x="65" y="458" fill="#eff6ff" font-size="11.5">• Reposição de Estoque</text>
+  <text x="65" y="484" fill="#fde047" font-size="10.8" font-weight="700">⚠ Só fala com o API Gateway!</text>
+
+  <!-- =========================================================
+       COLUNA 2: CAMADA DE BORDA (API GATEWAY)
+       ========================================================= -->
+  <rect x="335" y="95" width="265" height="445" rx="14" fill="#1e293b" fill-opacity="0.55" stroke="#334155" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="467" y="122" text-anchor="middle" fill="#c4b5fd" font-size="12" font-weight="700" letter-spacing="1">2. PORTA DE ENTRADA (BORDA)</text>
+  <text x="467" y="140" text-anchor="middle" fill="#64748b" font-size="11">VM 1 (Ponto Único de Entrada REST)</text>
+
+  <!-- Card API Gateway -->
+  <rect x="352" y="165" width="230" height="340" rx="12" fill="url(#gwGrad)" stroke="#a78bfa" stroke-width="2"/>
+  <text x="467" y="196" text-anchor="middle" fill="#ffffff" font-size="17" font-weight="800">🚪 api-gateway</text>
+  <text x="467" y="216" text-anchor="middle" fill="#ddd6fe" font-size="12" font-weight="600">Spring Boot — Porta :8080</text>
+  <line x1="370" y1="228" x2="564" y2="228" stroke="#8b5cf6" stroke-width="1"/>
+
+  <!-- Etapas Internas do Gateway -->
+  <rect x="368" y="242" width="198" height="66" rx="8" fill="#2e1065" stroke="#8b5cf6" stroke-width="1"/>
+  <text x="378" y="261" fill="#fde047" font-size="11.5" font-weight="700">1º Segurança JWT (HS256)</text>
+  <text x="378" y="278" fill="#e9d5ff" font-size="10.8">Valida header Authorization: Bearer</text>
+  <text x="378" y="294" fill="#fca5a5" font-size="10.8" font-weight="700">Sem token / inválido ➔ HTTP 401</text>
+
+  <rect x="368" y="318" width="198" height="66" rx="8" fill="#2e1065" stroke="#8b5cf6" stroke-width="1"/>
+  <text x="378" y="337" fill="#fde047" font-size="11.5" font-weight="700">2º Validação (@Valid DTO)</text>
+  <text x="378" y="354" fill="#e9d5ff" font-size="10.8">Confere item != vazio e qtd &gt; 0</text>
+  <text x="378" y="370" fill="#fca5a5" font-size="10.8" font-weight="700">Dados inválidos ➔ HTTP 400</text>
+
+  <rect x="368" y="394" width="198" height="92" rx="8" fill="#2e1065" stroke="#8b5cf6" stroke-width="1"/>
+  <text x="378" y="413" fill="#fde047" font-size="11.5" font-weight="700">3º Tradução de Protocolo</text>
+  <text x="378" y="430" fill="#e9d5ff" font-size="10.8">Converte JSON ➔ Protobuf binário</text>
+  <text x="378" y="446" fill="#e9d5ff" font-size="10.8">Aciona BlockingStubs gRPC</text>
+  <text x="378" y="464" fill="#86efac" font-size="10.8" font-weight="700">Sucesso ➔ HTTP 200 / 201 Created</text>
+
+  <!-- Seta ① Frontend -> Gateway -->
+  <line x1="246" y1="400" x2="348" y2="400" stroke="#60a5fa" stroke-width="2.6" marker-end="url(#arrowBlue)"/>
+  <rect x="255" y="355" width="85" height="36" rx="6" fill="#0f172a" stroke="#3b82f6" stroke-width="1"/>
+  <text x="297" y="371" text-anchor="middle" fill="#60a5fa" font-size="11" font-weight="800">① REST/JSON</text>
+  <text x="297" y="385" text-anchor="middle" fill="#cbd5e1" font-size="10">+ Bearer JWT</text>
+
+  <!-- =========================================================
+       COLUNA 3: MICROSSERVIÇOS INTERNOS (gRPC)
+       ========================================================= -->
+  <rect x="675" y="95" width="235" height="445" rx="14" fill="#1e293b" fill-opacity="0.55" stroke="#334155" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="792" y="122" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700" letter-spacing="1">3. MICROSSERVIÇOS gRPC</text>
+  <text x="792" y="140" text-anchor="middle" fill="#64748b" font-size="11">Rede Interna (Sem acesso externo)</text>
+
+  <!-- Card pedido-service (VM 2) -->
+  <rect x="692" y="165" width="200" height="140" rx="12" fill="url(#msGrad)" stroke="#34d399" stroke-width="2"/>
+  <text x="792" y="192" text-anchor="middle" fill="#ffffff" font-size="15.5" font-weight="800">📋 pedido-service</text>
+  <text x="792" y="210" text-anchor="middle" fill="#a7f3d0" font-size="11.5" font-weight="600">VM 2 — Porta gRPC :9090</text>
+  <line x1="708" y1="220" x2="876" y2="220" stroke="#10b981" stroke-width="1"/>
+  <text x="706" y="240" fill="#ecfdf5" font-size="11">• rpc CriarPedido</text>
+  <text x="706" y="258" fill="#ecfdf5" font-size="11">• rpc ListarPedidos</text>
+  <text x="706" y="278" fill="#fde047" font-size="10.5" font-weight="700">• Pede reserva ao estoque e</text>
+  <text x="706" y="293" fill="#fde047" font-size="10.5" font-weight="700">  calcula o Valor Total pago</text>
+
+  <!-- Seta ③ pedido-service -> estoque-service (Comunicação entre microsserviços) -->
+  <line x1="792" y1="305" x2="792" y2="375" stroke="#34d399" stroke-width="2.6" marker-end="url(#arrowGreen)"/>
+  <rect x="704" y="322" width="176" height="36" rx="6" fill="#0f172a" stroke="#10b981" stroke-width="1.2"/>
+  <text x="792" y="338" text-anchor="middle" fill="#34d399" font-size="11" font-weight="800">③ gRPC ReservarEstoque</text>
+  <text x="792" y="352" text-anchor="middle" fill="#cbd5e1" font-size="10">(Verifica e desconta qtd :9091)</text>
+
+  <!-- Card estoque-service (VM 3) -->
+  <rect x="692" y="380" width="200" height="135" rx="12" fill="url(#msGrad)" stroke="#34d399" stroke-width="2"/>
+  <text x="792" y="407" text-anchor="middle" fill="#ffffff" font-size="15.5" font-weight="800">📦 estoque-service</text>
+  <text x="792" y="425" text-anchor="middle" fill="#a7f3d0" font-size="11.5" font-weight="600">VM 3 — Porta gRPC :9091</text>
+  <line x1="708" y1="435" x2="876" y2="435" stroke="#10b981" stroke-width="1"/>
+  <text x="706" y="455" fill="#ecfdf5" font-size="11">• rpc ListarProdutos</text>
+  <text x="706" y="473" fill="#ecfdf5" font-size="11">• rpc CadastrarProduto</text>
+  <text x="706" y="491" fill="#ecfdf5" font-size="11">• rpc ReservarEstoque (Baixa)</text>
+
+  <!-- Seta ② Gateway -> pedido-service -->
+  <line x1="582" y1="235" x2="688" y2="235" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrowGreen)"/>
+  <rect x="593" y="192" width="88" height="34" rx="6" fill="#0f172a" stroke="#10b981" stroke-width="1"/>
+  <text x="637" y="207" text-anchor="middle" fill="#34d399" font-size="10.8" font-weight="800">② gRPC :9090</text>
+  <text x="637" y="220" text-anchor="middle" fill="#cbd5e1" font-size="9.8">pedido.proto</text>
+
+  <!-- Seta ② Gateway -> estoque-service -->
+  <line x1="582" y1="445" x2="688" y2="445" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrowGreen)"/>
+  <rect x="593" y="402" width="88" height="34" rx="6" fill="#0f172a" stroke="#10b981" stroke-width="1"/>
+  <text x="637" y="417" text-anchor="middle" fill="#34d399" font-size="10.8" font-weight="800">② gRPC :9091</text>
+  <text x="637" y="430" text-anchor="middle" fill="#cbd5e1" font-size="9.8">estoque.proto</text>
+
+  <!-- =========================================================
+       COLUNA 4: PERSISTÊNCIA REAL (CLOUD SQL POSTGRESQL)
+       ========================================================= -->
+  <rect x="970" y="95" width="200" height="445" rx="14" fill="url(#dbGrad)" stroke="#fbbf24" stroke-width="2"/>
+  <text x="1070" y="126" text-anchor="middle" fill="#ffffff" font-size="15.5" font-weight="800">🗄️ Cloud SQL</text>
+  <text x="1070" y="145" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">PostgreSQL (:5432)</text>
+  <line x1="988" y1="158" x2="1152" y2="158" stroke="#f59e0b" stroke-width="1"/>
+
+  <!-- Tabela pedidos (Dona: pedido-service) -->
+  <rect x="986" y="175" width="168" height="125" rx="10" fill="#451a03" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="1070" y="198" text-anchor="middle" fill="#fde047" font-size="13" font-weight="800">📑 Tabela: pedidos</text>
+  <line x1="998" y1="207" x2="1142" y2="207" stroke="#b45309" stroke-width="1"/>
+  <text x="998" y="226" fill="#fef3c7" font-size="11" font-family="monospace">• id (UUID PK)</text>
+  <text x="998" y="244" fill="#fef3c7" font-size="11" font-family="monospace">• item (TEXT)</text>
+  <text x="998" y="262" fill="#fef3c7" font-size="11" font-family="monospace">• quantidade (INT)</text>
+  <text x="998" y="280" fill="#fef3c7" font-size="11" font-family="monospace">• status (ACEITO/REJ)</text>
+  <text x="998" y="295" fill="#fef3c7" font-size="11" font-family="monospace">• valor_total (FLOAT)</text>
+
+  <!-- Tabela produtos (Dona: estoque-service) -->
+  <rect x="986" y="380" width="168" height="135" rx="10" fill="#451a03" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="1070" y="403" text-anchor="middle" fill="#fde047" font-size="13" font-weight="800">📑 Tabela: produtos</text>
+  <line x1="998" y1="412" x2="1142" y2="412" stroke="#b45309" stroke-width="1"/>
+  <text x="998" y="434" fill="#fef3c7" font-size="11" font-family="monospace">• id (UUID PK)</text>
+  <text x="998" y="454" fill="#fef3c7" font-size="11" font-family="monospace">• item (TEXT UNIQUE)</text>
+  <text x="998" y="474" fill="#fef3c7" font-size="11" font-family="monospace">• quantidade (INT)</text>
+  <text x="998" y="494" fill="#fef3c7" font-size="11" font-family="monospace">• preco (FLOAT)</text>
+
+  <!-- Seta ⑤ pedido-service -> Tabela pedidos -->
+  <line x1="892" y1="235" x2="982" y2="235" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrowAmber)"/>
+  <rect x="900" y="195" width="76" height="32" rx="5" fill="#0f172a" stroke="#f59e0b" stroke-width="1"/>
+  <text x="938" y="210" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="800">⑤ JPA/JDBC</text>
+  <text x="938" y="222" text-anchor="middle" fill="#cbd5e1" font-size="9.5">INSERT/SELECT</text>
+
+  <!-- Seta ④ estoque-service -> Tabela produtos -->
+  <line x1="892" y1="445" x2="982" y2="445" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrowAmber)"/>
+  <rect x="900" y="405" width="76" height="32" rx="5" fill="#0f172a" stroke="#f59e0b" stroke-width="1"/>
+  <text x="938" y="420" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="800">④ JPA/JDBC</text>
+  <text x="938" y="432" text-anchor="middle" fill="#cbd5e1" font-size="9.5">UPDATE/SELECT</text>
+
+  <!-- =========================================================
+       RODAPÉ EXPLICATIVO (PASSO A PASSO NUMERADO DE UMA COMPRA)
+       ========================================================= -->
+  <rect x="30" y="558" width="1140" height="82" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="50" y="582" fill="#fde047" font-size="13" font-weight="800">
+    🧭 Como ler o caminho de uma compra na apresentação (siga os números de ① a ⑤):
+  </text>
+  <text x="50" y="604" fill="#e2e8f0" font-size="12">
+    <tspan fill="#60a5fa" font-weight="700">① Frontend (:3000)</tspan> envia o JSON da compra + Token JWT para o <tspan fill="#c4b5fd" font-weight="700">API Gateway (:8080)</tspan> ➔
+    <tspan fill="#34d399" font-weight="700">② Gateway</tspan> valida o JWT (401) e o JSON (400), converte para binário Protobuf e chama o <tspan fill="#34d399" font-weight="700">pedido-service (:9090)</tspan> via gRPC ➔
+  </text>
+  <text x="50" y="625" fill="#e2e8f0" font-size="12">
+    <tspan fill="#34d399" font-weight="700">③ pedido-service</tspan> chama <tspan fill="#34d399" font-weight="700">estoque-service (:9091)</tspan> via gRPC ➔
+    <tspan fill="#fbbf24" font-weight="700">④ estoque-service</tspan> desconta a quantidade na tabela <tspan font-family="monospace" fill="#fde68a">produtos</tspan> ➔
+    <tspan fill="#fbbf24" font-weight="700">⑤ pedido-service</tspan> grava a compra e o valor total na tabela <tspan font-family="monospace" fill="#fde68a">pedidos</tspan>!
+  </text>
+</svg>
