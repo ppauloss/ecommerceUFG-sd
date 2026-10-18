@@ -13,13 +13,29 @@ Trabalho prático de **Sistemas Distribuídos** implementando uma arquitetura de
 
 ```mermaid
 flowchart LR
-    U["Navegador do Cliente"] -->|"HTTP :3000"| FE["frontend (Loja Web)"]
-    U -->|"REST / JSON + Bearer JWT :8080"| GW["api-gateway (Spring Boot)"]
-    GW -->|"gRPC / Protobuf :9090"| PS["pedido-service"]
-    GW -->|"gRPC / Protobuf :9091"| ES["estoque-service"]
+    subgraph Cliente["Camada de Interface"]
+        FE["🖥️ Frontend (Loja Web :3000)<br/>(HTML, CSS e JavaScript)"]
+    end
+
+    subgraph Borda["Camada de Borda"]
+        GW["🚪 API Gateway (Spring Boot :8080)<br/>• Filtro JWT Bearer (HTTP 401)<br/>• Bean Validation @Valid (HTTP 400)<br/>• Tradução JSON ➔ gRPC/Protobuf"]
+    end
+
+    subgraph Backend["Microsserviços Internos gRPC"]
+        PS["📋 pedido-service (:9090)<br/>(Orquestração e Pedidos)"]
+        ES["📦 estoque-service (:9091)<br/>(Catálogo e Baixa de Estoque)"]
+    end
+
+    subgraph Banco["Banco de Dados Relacional"]
+        DB[("🗄️ Cloud SQL PostgreSQL<br/>• Tabela 'pedidos'<br/>• Tabela 'produtos'")]
+    end
+
+    FE -->|"HTTP/JSON + Bearer JWT"| GW
+    GW -->|"gRPC :9090"| PS
+    GW -->|"gRPC :9091"| ES
     PS -->|"gRPC ReservarEstoque :9091"| ES
-    PS -->|"JPA / JDBC :5432 (tabela pedidos)"| DB[("Cloud SQL PostgreSQL")]
-    ES -->|"JPA / JDBC :5432 (tabela produtos)"| DB
+    PS -->|"JPA / JDBC (tabela pedidos)"| DB
+    ES -->|"JPA / JDBC (tabela produtos)"| DB
 ```
 
 ---
