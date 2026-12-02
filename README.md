@@ -1,101 +1,94 @@
-# TechStore — E-Commerce Distribuído (Spring Boot, gRPC, JWT e PostgreSQL)
+# TechStore — E-Commerce Distribuído Serverless (Cloud Run, Docker, gRPC, JWT e Cloud SQL)
 
-Trabalho prático de **Sistemas Distribuídos** implementando uma arquitetura de microsserviços completa com:
-- **Frontend Web (`frontend` - porta `3000`)**: Loja virtual interativa com vitrine de produtos, carrinho de compras, checkout, histórico de compras com valores reais e alternância de tema (Dark/Light mode). Comunica-se **exclusivamente** com o API Gateway via HTTP/JSON.
-- **API Gateway (`api-gateway` - porta `8080`)**: Ponto único de entrada da aplicação com autenticação **JWT (HS256 / Bearer Token)** via Spring Security OAuth2 Resource Server, validação de payload JSON (`@Valid` / Bean Validation) e tradução de protocolo JSON ➔ gRPC/Protobuf.
-- **Microsserviço de Pedidos (`pedido-service` - porta `9090`)**: Servidor gRPC que orquestra a reserva/baixa de estoque chamando o `estoque-service` via gRPC e persiste os pedidos e valores pagos na tabela `pedidos` do PostgreSQL via Spring Data JPA.
-- **Microsserviço de Estoque/Catálogo (`estoque-service` - porta `9091`)**: Servidor gRPC responsável pelo catálogo de produtos, preços e baixa transacional de estoque na tabela `produtos` do PostgreSQL via Spring Data JPA.
-- **Contratos Compartilhados (`contratos-grpc`)**: Definições Protocol Buffers (`pedido.proto` e `estoque.proto`) e geração automática de classes e stubs gRPC.
+Trabalho Final de **Sistemas Distribuídos (INF / UFG)** implementando uma arquitetura de microsserviços **100% gerenciada no Google Cloud Platform (zero VMs Compute Engine)** com containerização Docker multi-stage, publicação no Artifact Registry, implantação no Google Cloud Run com HTTPS/HTTP2, persistência real no Cloud SQL PostgreSQL e mecanismo completo de resiliência (retries automáticos com backoff exponencial + fallback gracioso).
+
+> 📄 **Guia Completo em PDF (Antes vs. Agora, Por que mudou, Requisitos e Roteiro):**
+> Acesse diretamente pelo celular ou computador: **[docs/Guia_Completo_Evolucao_Trabalho_Final.pdf](./docs/Guia_Completo_Evolucao_Trabalho_Final.pdf)**
 
 ---
 
-## 1. Arquitetura do Sistema
+## 1. Arquitetura Serverless Gerenciada (GCP)
 
-![Arquitetura de Microsserviços TechStore](./arquitetura.svg)
+![Arquitetura Serverless TechStore no Google Cloud Run](./arquitetura-cloudrun.svg)
 
-### Passo a passo do fluxo de uma compra (etapas ① a ⑤ do diagrama):
-1. **① Frontend ➔ API Gateway (`HTTP/JSON + Bearer JWT` na porta `:8080`)**: O cliente finaliza o carrinho na loja (`:3000`) e o Frontend envia a requisição REST exclusivamente para o Gateway.
-2. **② API Gateway ➔ Microsserviços (`gRPC / Protobuf` nas portas `:9090` e `:9091`)**: O Gateway valida o Token JWT (`401` se ausente/inválido), valida os campos do JSON com `@Valid` (`400` se inválido), converte o JSON para mensagem binária Protobuf e aciona o `pedido-service` (`:9090`).
-3. **③ Comunicação entre Microsserviços (`pedido-service` ➔ `estoque-service` via gRPC `:9091`)**: O `pedido-service` chama o método remoto `ReservarEstoque` no `estoque-service`.
-4. **④ Baixa no Banco (`estoque-service` ➔ Tabela `produtos`)**: O `estoque-service` verifica a disponibilidade e desconta a quantidade diretamente na tabela `produtos` do PostgreSQL via JPA/Hibernate.
-5. **⑤ Registro da Compra (`pedido-service` ➔ Tabela `pedidos`)**: Com a confirmação e o preço unitário retornados pelo estoque, o `pedido-service` calcula o valor total e grava o pedido (`ACEITO` ou `REJEITADO`) na tabela `pedidos` do PostgreSQL, respondendo `201 Created` até o Frontend.
+### Componentes do Ecossistema
 
----
-
-## 2. Rotas HTTP do API Gateway (`:8080`)
-
-| Método e Rota | Autenticação | Descrição | Códigos HTTP |
+| Módulo | Tecnologia | Hospedagem Gerenciada | Responsabilidade |
 |---|---|---|---|
-| `POST /auth/login` | Pública | Valida credenciais (`aluno` / `123456`) e emite o token JWT assinado com `HS256` | `200 OK`, `400 Bad Request`, `401 Unauthorized` |
-| `GET /produtos` | `Bearer <JWT>` | Consulta catálogo e estoque real via gRPC (`ListarProdutos`) | `200 OK`, `401 Unauthorized` |
-| `POST /produtos` | `Bearer <JWT>` | Cadastra novo produto ou adiciona estoque via gRPC (`CadastrarProduto`) | `201 Created`, `400 Bad Request`, `401 Unauthorized` |
-| `GET /pedidos` | `Bearer <JWT>` | Lista histórico de compras e valores pagos via gRPC (`ListarPedidos`) | `200 OK`, `401 Unauthorized` |
-| `POST /pedidos` | `Bearer <JWT>` | Cria pedido via gRPC (`CriarPedido`), aciona reserva no estoque e persiste no banco | `201 Created`, `400 Bad Request`, `401 Unauthorized` |
+| `frontend` | HTML/CSS/JS + Spring Boot | **Cloud Run (HTTPS)** | Loja TechStore (login, vitrine, carrinho, checkout, Minhas Compras, tema Dark/Light). Lê `GATEWAY_URL` via `/config.json`. |
+| `api-gateway` | Spring Boot 4.1 + Spring Security | **Cloud Run (HTTPS)** | Ponto único de entrada REST/JSON, autenticação JWT HS256 (`401`), Bean Validation (`400`), **Retries 3x + Backoff (`503`/`504`)** e tradução JSON ➔ gRPC TLS. |
+| `pedido-service` | Spring Boot 4.1 + gRPC + JPA | **Cloud Run (gRPC HTTP/2)** | Orquestra criação/listagem de pedidos, chama `estoque-service` com **Retry 3x + Fallback `PENDENTE_ESTOQUE`** e persiste na tabela `pedidos` do Cloud SQL. |
+| `estoque-service` | Spring Boot 4.1 + gRPC + JPA | **Cloud Run (gRPC HTTP/2)** | Catálogo, preços e baixa transacional na tabela `produtos` do Cloud SQL. Suporta `SIMULAR_QUEDA=true` para teste ao vivo de resiliência. |
+| `contratos-grpc` | Protocol Buffers (`proto3`) | Biblioteca compartilhada | Contratos `pedido.proto` e `estoque.proto` compartilhados para geração automática dos stubs gRPC. |
+| Banco de Dados | PostgreSQL (`bancoufg`) | **Google Cloud SQL** | Persistência relacional real conectada via `postgres-socket-factory` (`--add-cloudsql-instances`), sem dependência de IP fixo. |
 
 ---
 
-## 3. Como Compilar e Executar Localmente
+## 2. Estratégia de Resiliência (Tolerância a Falhas)
+
+1. **Retries Automáticos com Backoff Exponencial (Gateway e Pedidos):**
+   - `GrpcResilienceExecutor` (no `api-gateway`) e `chamarEstoqueComRetry` (no `pedido-service`) interceptam erros transitórios gRPC (`UNAVAILABLE`, `DEADLINE_EXCEEDED`, `UNKNOWN`) e executam até **3 tentativas automáticas** dobrando o tempo de espera (`500ms → 1000ms → 2000ms`), registrando cada passo no **Google Cloud Logging**.
+2. **Tratamento de Queda e Fallback Gracioso:**
+   - Se o `estoque-service` permanecer indisponível após 3 tentativas:
+     - `GET /produtos` devolve **HTTP 503 Service Unavailable** estruturado e o Frontend exibe um banner amigável sem travar a loja (mantendo *Minhas Compras* funcionando).
+     - `POST /pedidos` ativa o **Fallback** no `pedido-service`, persistindo a compra no PostgreSQL com status **`PENDENTE_ESTOQUE`** para que o pedido do cliente não seja perdido.
+3. **Simulação ao vivo no Cloud Run:**
+   ```bash
+   # Simular queda do estoque-service:
+   gcloud run services update estoque-service --region=us-central1 --update-env-vars="SIMULAR_QUEDA=true"
+   # Restaurar estoque-service:
+   gcloud run services update estoque-service --region=us-central1 --update-env-vars="SIMULAR_QUEDA=false"
+   ```
+
+---
+
+## 3. Containerização (Docker Multi-Stage) e Deploy no Cloud Run
+
+Todos os 4 módulos possuem `Dockerfile` próprio com **multi-stage build** (`eclipse-temurin:21-jdk-noble` → `eclipse-temurin:21-jre-noble`), usuário não-root (`10001:10001`), `.dockerignore` restritivo na raiz e `ENTRYPOINT` em forma `exec`.
+
+### Deploy automatizado via Google Cloud Shell
+
+Com o banco `bancoufg` iniciado no Cloud SQL e a VM antiga do Compute Engine desligada/excluída:
+
+```bash
+git clone https://github.com/ppauloss/ecommerceUFG-sd.git ~/ecommerceUFG-sd
+cd ~/ecommerceUFG-sd
+
+export PROJECT_ID=$(gcloud config get-value project)
+export CLOUDSQL_INSTANCE=$(gcloud sql instances describe bancoufg --format='value(connectionName)')
+export REGION=$(gcloud sql instances describe bancoufg --format='value(region)')
+export REPOSITORY="ecommerce-sd"
+export TAG="v1"
+export DB_PASSWORD='SUA_SENHA_DO_POSTGRES'
+
+chmod +x scripts/deploy-cloudrun.sh
+./scripts/deploy-cloudrun.sh
+```
+
+---
+
+## 4. Execução Local (Desenvolvimento com H2)
 
 Pré-requisito: **Java 21 (JDK 21)**.
 
-Na raiz do projeto, compile e gere os pacotes executáveis:
-
 ```bash
-./mvnw clean package
+./mvnw clean verify
 ```
 
-Abra 4 terminais na raiz do projeto e inicie os serviços:
+Em 4 terminais na raiz do projeto:
 
-**Terminal 1 — Microsserviço de Estoque (`:9091`):**
 ```bash
+# Terminal 1 — Estoque (:9091)
 java -jar estoque-service/target/estoque-service-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
-```
 
-**Terminal 2 — Microsserviço de Pedidos (`:9090`):**
-```bash
+# Terminal 2 — Pedidos (:9090)
 java -jar pedido-service/target/pedido-service-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
-```
 
-**Terminal 3 — API Gateway (`:8080`):**
-```bash
+# Terminal 3 — API Gateway (:8080)
 java -jar api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar
-```
 
-**Terminal 4 — Frontend Web (`:3000`):**
-```bash
+# Terminal 4 — Frontend (:3000)
 java -jar frontend/target/frontend-0.0.1-SNAPSHOT.jar
 ```
 
-Acesse a loja no navegador em: **`http://localhost:3000`** (Login: `aluno` / `123456`).
-
----
-
-## 4. Como Executar no Google Cloud Platform (Compute Engine + Cloud SQL PostgreSQL)
-
-### 4.1. Na VM de Estoque (`estoque-service`)
-```bash
-export DB_URL='jdbc:postgresql://IP_PUBLICO_DO_BANCO:5432/postgres?sslmode=require'
-export DB_USER='postgres'
-export DB_PASSWORD='SENHA_DO_BANCO'
-java -jar estoque-service/target/estoque-service-0.0.1-SNAPSHOT.jar
-```
-
-### 4.2. Na VM de Pedidos (`pedido-service`)
-```bash
-export DB_URL='jdbc:postgresql://IP_PUBLICO_DO_BANCO:5432/postgres?sslmode=require'
-export DB_USER='postgres'
-export DB_PASSWORD='SENHA_DO_BANCO'
-java -jar pedido-service/target/pedido-service-0.0.1-SNAPSHOT.jar \
-  --spring.grpc.client.channel.estoque.target=static://IP_INTERNO_DO_ESTOQUE:9091
-```
-
-### 4.3. Na VM do Gateway e Frontend (`api-gateway` + `frontend`)
-```bash
-java -jar api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar \
-  --spring.grpc.client.channel.pedidos.target=static://IP_INTERNO_DOS_PEDIDOS:9090 \
-  --spring.grpc.client.channel.estoque.target=static://IP_INTERNO_DO_ESTOQUE:9091
-```
-E em outro terminal na mesma VM (ou em segundo plano):
-```bash
-java -jar frontend/target/frontend-0.0.1-SNAPSHOT.jar
-```
+Acesse **`http://localhost:3000`** (Login padrão: `aluno` / `123456`).
