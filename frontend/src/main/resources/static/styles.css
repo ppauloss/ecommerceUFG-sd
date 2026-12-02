@@ -427,6 +427,27 @@ body {
     border: 1px solid rgba(239, 68, 68, 0.35);
 }
 
+.stock-pill.pending-stock {
+    background: rgba(245, 158, 11, 0.18);
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.resilience-banner {
+    grid-column: 1 / -1;
+    background: var(--surface);
+    border: 1px solid var(--warning);
+    border-left: 6px solid var(--warning);
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: var(--card-shadow);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
 .product-body {
     padding: 1.3rem;
     display: flex;

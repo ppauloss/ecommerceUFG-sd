@@ -35,8 +35,23 @@ let historicoPedidos = [];
 let carrinho = []; // [{ id, item, preco, quantidade, disponivel }]
 let filtroComprasAtual = "ACEITO";
 
-// Configura URL padrão do API Gateway
+// Configura URL padrão do API Gateway (carrega de /config.json no Cloud Run ou usa localhost:8080 localmente)
 gatewayInput.value = `http://${window.location.hostname || "localhost"}:8080`;
+
+async function carregarConfiguracaoAmbiente() {
+    try {
+        const resp = await fetch("/config.json");
+        if (resp.ok) {
+            const cfg = await resp.json();
+            if (cfg && cfg.gatewayUrl) {
+                gatewayInput.value = cfg.gatewayUrl;
+            }
+        }
+    } catch (_) {
+        // Mantém fallback local quando aberto sem /config.json
+    }
+}
+carregarConfiguracaoAmbiente();
 
 // 1. Dark / Light Mode Toggle (canto superior direito)
 function aplicarTema(tema) {
@@ -186,10 +201,45 @@ document.getElementById("btnLogout").addEventListener("click", () => {
 // 2. Vitrine de Produtos
 async function carregarCatalogo() {
     const res = await chamarGateway("GET", "/produtos");
-    if (!res.ok || !Array.isArray(res.data)) return;
+    if (!res.ok || !Array.isArray(res.data)) {
+        if (res.status === 503 || res.status === 504) {
+            const msg = (res.data && res.data.mensagem) || "O microsserviço de estoque está temporariamente indisponível.";
+            productsGrid.innerHTML = `
+                <div class="resilience-banner">
+                    <div>
+                        <h3 style="margin-bottom: 0.35rem;">⚠️ Catálogo em Modo de Resiliência (HTTP ${res.status})</h3>
+                        <p style="color: var(--text-muted); font-size: 0.9rem;">${msg}</p>
+                        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.35rem;">
+                            O <strong>pedido-service</strong> continua operando de forma independente! Você ainda pode consultar <em>Minhas Compras</em> ou enviar um pedido em modo de contingência (Fallback).
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-warning" onclick="pedidoContingencia('notebook', 1)">⚡ Pedido em Contingência (1x Notebook)</button>
+                        <button type="button" class="btn btn-secondary" onclick="carregarCatalogo()">🔄 Tentar Novamente</button>
+                    </div>
+                </div>
+            `;
+            mostrarToast(`⚠️ Estoque indisponível (HTTP ${res.status} após retries).`, "error");
+        }
+        return;
+    }
     catalogoProdutos = res.data;
     renderizarVitrine();
 }
+
+window.pedidoContingencia = async function(item, quantidade) {
+    const res = await chamarGateway("POST", "/pedidos", { item, quantidade });
+    if (res.ok && res.data) {
+        mostrarToast(`⏳ ${res.data.status}: ${res.data.mensagem}`);
+        await carregarCompras();
+        filtroComprasAtual = "TODOS";
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === "TODOS"));
+        renderizarCompras();
+        navegarPara("compras");
+    } else if (res.status === 503 || res.status === 504) {
+        mostrarToast((res.data && res.data.mensagem) || `Serviço de pedidos indisponível (HTTP ${res.status}).`, "error");
+    }
+};
 
 function renderizarVitrine() {
     const termo = (searchInput.value || "").toLowerCase().trim();
@@ -376,6 +426,7 @@ document.getElementById("btnCheckout").addEventListener("click", async () => {
     }
 
     let aprovados = 0;
+    let pendentes = 0;
     let rejeitados = 0;
 
     for (const itemCarrinho of [...carrinho]) {
@@ -387,10 +438,15 @@ document.getElementById("btnCheckout").addEventListener("click", async () => {
         if (res.ok && res.data) {
             if (res.data.status === "ACEITO") {
                 aprovados++;
+            } else if (res.data.status === "PENDENTE_ESTOQUE") {
+                pendentes++;
+                mostrarToast(`⏳ ${itemCarrinho.item}: ${res.data.mensagem}`);
             } else {
                 rejeitados++;
                 mostrarToast(`⚠️ ${itemCarrinho.item}: ${res.data.mensagem}`, "error");
             }
+        } else if (res.status === 503 || res.status === 504) {
+            mostrarToast((res.data && res.data.mensagem) || `Serviço temporariamente indisponível (HTTP ${res.status}).`, "error");
         }
     }
 
@@ -403,6 +459,11 @@ document.getElementById("btnCheckout").addEventListener("click", async () => {
 
     if (aprovados > 0) {
         mostrarToast(`🎉 Compra concluída! ${aprovados} pedido(s) confirmado(s). Confira em "Minhas Compras".`);
+        navegarPara("compras");
+    } else if (pendentes > 0) {
+        filtroComprasAtual = "PENDENTE_ESTOQUE";
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === "PENDENTE_ESTOQUE"));
+        renderizarCompras();
         navegarPara("compras");
     }
 });
@@ -442,6 +503,11 @@ function renderizarCompras() {
     purchasesList.innerHTML = listaExibida.map(p => {
         const meta = obterMetaVisual(p.item);
         const aprovado = p.status === "ACEITO";
+        const pendente = p.status === "PENDENTE_ESTOQUE";
+        const pillClass = aprovado ? "in-stock" : (pendente ? "pending-stock" : "out-stock");
+        const pillText = aprovado
+            ? "✔ Compra Confirmada"
+            : (pendente ? "⏳ Pendente (Fallback de Estoque)" : "✖ Cancelado (Sem Estoque)");
         const total = Number(p.valorTotal || 0);
         const unitario = p.quantidade > 0 ? total / p.quantidade : 0;
 
@@ -459,11 +525,11 @@ function renderizarCompras() {
 
                 <div class="purchase-right">
                     <div class="purchase-price-col">
-                        <div class="purchase-total">${formatarMoeda(total)}</div>
-                        <div class="purchase-unit">${formatarMoeda(unitario)} cada</div>
+                        <div class="purchase-total">${pendente ? "A calcular" : formatarMoeda(total)}</div>
+                        <div class="purchase-unit">${pendente ? "Aguardando estoque" : `${formatarMoeda(unitario)} cada`}</div>
                     </div>
-                    <span class="stock-pill ${aprovado ? 'in-stock' : 'out-stock'}">
-                        ${aprovado ? '✔ Compra Confirmada' : '✖ Cancelado (Sem Estoque)'}
+                    <span class="stock-pill ${pillClass}">
+                        ${pillText}
                     </span>
                 </div>
             </div>

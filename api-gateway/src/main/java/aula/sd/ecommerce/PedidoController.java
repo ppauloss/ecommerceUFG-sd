@@ -26,14 +26,21 @@ public class PedidoController {
     private static final Logger LOGGER = LoggerFactory.getLogger(PedidoController.class);
 
     private final PedidoServiceGrpc.PedidoServiceBlockingStub pedidosService;
+    private final GrpcResilienceExecutor resilience;
 
-    public PedidoController(PedidoServiceGrpc.PedidoServiceBlockingStub pedidosService) {
+    public PedidoController(PedidoServiceGrpc.PedidoServiceBlockingStub pedidosService,
+                            GrpcResilienceExecutor resilience) {
         this.pedidosService = pedidosService;
+        this.resilience = resilience;
     }
 
     @GetMapping
     public ResponseEntity<List<Map<String, Object>>> listar() {
-        ListarPedidosResponse resposta = pedidosService.listarPedidos(ListarPedidosRequest.getDefaultInstance());
+        ListarPedidosResponse resposta = resilience.executarComRetry(
+                "pedido-service",
+                "ListarPedidos",
+                () -> pedidosService.listarPedidos(ListarPedidosRequest.getDefaultInstance())
+        );
 
         List<Map<String, Object>> lista = resposta.getPedidosList().stream()
                 .map(p -> Map.<String, Object>of(
@@ -50,13 +57,18 @@ public class PedidoController {
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> criar(@Valid @RequestBody PedidoRequest pedido) {
-        LOGGER.info("Pedido recebido: item={}, quantidade={}", pedido.item(), pedido.quantidade());
+        LOGGER.info("[GATEWAY] Pedido recebido: item={}, quantidade={}", pedido.item(), pedido.quantidade());
 
         CriarPedidoRequest request = CriarPedidoRequest.newBuilder()
                 .setItem(pedido.item())
                 .setQuantidade(pedido.quantidade())
                 .build();
-        CriarPedidoResponse resposta = pedidosService.criarPedido(request);
+
+        CriarPedidoResponse resposta = resilience.executarComRetry(
+                "pedido-service",
+                "CriarPedido",
+                () -> pedidosService.criarPedido(request)
+        );
 
         Map<String, Object> corpo = Map.of(
                 "id", resposta.getPedidoId(),

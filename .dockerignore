@@ -1,0 +1,37 @@
+# Contexto único na raiz do repositório: inclui apenas os arquivos necessários para os 4 builds Docker.
+**
+!mvnw
+!.mvn/
+!.mvn/wrapper/
+!.mvn/wrapper/maven-wrapper.properties
+!pom.xml
+!contratos-grpc/
+!contratos-grpc/pom.xml
+!contratos-grpc/src/
+!contratos-grpc/src/**
+!estoque-service/
+!estoque-service/pom.xml
+!estoque-service/src/
+!estoque-service/src/**
+!pedido-service/
+!pedido-service/pom.xml
+!pedido-service/src/
+!pedido-service/src/**
+!api-gateway/
+!api-gateway/pom.xml
+!api-gateway/src/
+!api-gateway/src/**
+!frontend/
+!frontend/pom.xml
+!frontend/src/
+!frontend/src/**
+
+# Nunca incluir artefatos compilados, logs, segredos ou bancos locais no contexto do build.
+**/target
+**/.env*
+**/*.env
+**/*.log
+**/*.mv.db
+**/*.trace.db
+**/*.pem
+**/*.key
