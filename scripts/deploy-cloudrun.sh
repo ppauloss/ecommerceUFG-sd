@@ -5,7 +5,7 @@ set -euo pipefail
 # Execute na raiz do repositÃ³rio dentro do Google Cloud Shell.
 #
 # Antes de rodar, defina no terminal:
-#   export PROJECT_ID="SEU_PROJECT_ID"
+#   export PROJECT_ID="smiling-basis-506821-h3"
 #   export REGION="us-central1"
 #   export REPOSITORY="ecommerce-sd"
 #   export TAG="v1"
@@ -22,15 +22,21 @@ REGISTRY="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}"
 DB_URL="jdbc:postgresql:///postgres?cloudSqlInstance=${CLOUDSQL_INSTANCE}&socketFactory=com.google.cloud.sql.postgres.SocketFactory"
 
 echo "=== 1. Habilitando APIs necessÃ¡rias no GCP ==="
-gcloud services enable artifactregistry.googleapis.com run.googleapis.com sqladmin.googleapis.com --project="$PROJECT_ID"
+gcloud services enable artifactregistry.googleapis.com run.googleapis.com sqladmin.googleapis.com \
+  --project="$PROJECT_ID" --quiet
 
 echo "=== 2. Criando repositÃ³rio no Artifact Registry (se nÃ£o existir) ==="
-gcloud artifacts repositories describe "$REPOSITORY" --location="$REGION" --project="$PROJECT_ID" >/dev/null 2>&1 || \
+if ! gcloud artifacts repositories describe "$REPOSITORY" \
+    --location="$REGION" --project="$PROJECT_ID" --quiet >/dev/null 2>&1; then
   gcloud artifacts repositories create "$REPOSITORY" \
     --repository-format=docker \
     --location="$REGION" \
     --project="$PROJECT_ID" \
-    --description="Imagens Docker do TechStore E-Commerce Distribuido"
+    --description="Imagens Docker do TechStore E-Commerce Distribuido" \
+    --quiet
+else
+  echo "RepositÃ³rio '${REPOSITORY}' jÃ¡ existe em ${REGION}."
+fi
 
 echo "=== 3. Autenticando Docker no Artifact Registry ==="
 gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
@@ -52,7 +58,8 @@ gcloud run deploy estoque-service \
   --allow-unauthenticated \
   --use-http2 \
   --add-cloudsql-instances="$CLOUDSQL_INSTANCE" \
-  --set-env-vars="^@^DB_URL=${DB_URL}@DB_USER=postgres@DB_PASSWORD=${DB_PASSWORD}@SIMULAR_QUEDA=false"
+  --set-env-vars="^@^DB_URL=${DB_URL}@DB_USER=postgres@DB_PASSWORD=${DB_PASSWORD}@SIMULAR_QUEDA=false" \
+  --quiet
 
 ESTOQUE_HOST=$(gcloud run services describe estoque-service --region="$REGION" --project="$PROJECT_ID" --format='value(status.url)' | sed 's|https://||')
 echo ">>> estoque-service disponÃ­vel em: https://${ESTOQUE_HOST}"
@@ -66,7 +73,8 @@ gcloud run deploy pedido-service \
   --allow-unauthenticated \
   --use-http2 \
   --add-cloudsql-instances="$CLOUDSQL_INSTANCE" \
-  --set-env-vars="^@^DB_URL=${DB_URL}@DB_USER=postgres@DB_PASSWORD=${DB_PASSWORD}@ESTOQUE_GRPC_TARGET=${ESTOQUE_HOST}:443@ESTOQUE_GRPC_SSL=true@RETRY_MAX_TENTATIVAS=3@RETRY_BACKOFF_MS=500"
+  --set-env-vars="^@^DB_URL=${DB_URL}@DB_USER=postgres@DB_PASSWORD=${DB_PASSWORD}@ESTOQUE_GRPC_TARGET=${ESTOQUE_HOST}:443@ESTOQUE_GRPC_SSL=true@RETRY_MAX_TENTATIVAS=3@RETRY_BACKOFF_MS=500" \
+  --quiet
 
 PEDIDO_HOST=$(gcloud run services describe pedido-service --region="$REGION" --project="$PROJECT_ID" --format='value(status.url)' | sed 's|https://||')
 echo ">>> pedido-service disponÃ­vel em: https://${PEDIDO_HOST}"
@@ -78,7 +86,8 @@ gcloud run deploy api-gateway \
   --project="$PROJECT_ID" \
   --platform=managed \
   --allow-unauthenticated \
-  --set-env-vars="^@^PEDIDO_GRPC_TARGET=${PEDIDO_HOST}:443@PEDIDO_GRPC_SSL=true@ESTOQUE_GRPC_TARGET=${ESTOQUE_HOST}:443@ESTOQUE_GRPC_SSL=true@APP_USERNAME=aluno@APP_PASSWORD=123456@RETRY_MAX_TENTATIVAS=3@RETRY_BACKOFF_MS=500"
+  --set-env-vars="^@^PEDIDO_GRPC_TARGET=${PEDIDO_HOST}:443@PEDIDO_GRPC_SSL=true@ESTOQUE_GRPC_TARGET=${ESTOQUE_HOST}:443@ESTOQUE_GRPC_SSL=true@APP_USERNAME=aluno@APP_PASSWORD=123456@RETRY_MAX_TENTATIVAS=3@RETRY_BACKOFF_MS=500" \
+  --quiet
 
 GATEWAY_URL=$(gcloud run services describe api-gateway --region="$REGION" --project="$PROJECT_ID" --format='value(status.url)')
 echo ">>> api-gateway disponÃ­vel em: ${GATEWAY_URL}"
@@ -90,7 +99,8 @@ gcloud run deploy frontend \
   --project="$PROJECT_ID" \
   --platform=managed \
   --allow-unauthenticated \
-  --set-env-vars="^@^GATEWAY_URL=${GATEWAY_URL}"
+  --set-env-vars="^@^GATEWAY_URL=${GATEWAY_URL}" \
+  --quiet
 
 FRONTEND_URL=$(gcloud run services describe frontend --region="$REGION" --project="$PROJECT_ID" --format='value(status.url)')
 
